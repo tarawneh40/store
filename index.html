@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكي الاختراق - جدار الحماية</title>
+    <style>
+        body {
+            background-color: #050505;
+            color: #00ff00;
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            box-sizing: border-box;
+            font-size: 18px;
+            text-shadow: 0 0 5px #00ff00;
+        }
+        #terminal-output {
+            flex-grow: 1;
+            overflow-y: auto;
+            margin-bottom: 10px;
+            white-space: pre-wrap;
+        }
+        .input-line {
+            display: flex;
+            align-items: center;
+            margin-top: 10px;
+        }
+        .prompt {
+            margin-left: 10px;
+            font-weight: bold;
+            color: #00ff00;
+        }
+        #cmd-input {
+            background: transparent;
+            border: none;
+            color: #00ff00;
+            font-family: inherit;
+            font-size: 18px;
+            flex-grow: 1;
+            outline: none;
+            text-shadow: 0 0 5px #00ff00;
+        }
+        .error { color: #ff3333; text-shadow: 0 0 5px #ff3333; }
+        .success { color: #00ffff; text-shadow: 0 0 5px #00ffff; }
+        .warning { color: #ffff00; text-shadow: 0 0 5px #ffff00; }
+        
+        /* إخفاء شريط التمرير لجمالية الواجهة */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #000; }
+        ::-webkit-scrollbar-thumb { background: #004400; }
+    </style>
+</head>
+<body>
+
+    <div id="terminal-output"></div>
+    <div class="input-line" id="input-container" style="display: none;">
+        <span class="prompt">root@hacker:~$</span>
+        <input type="text" id="cmd-input" autocomplete="off">
+    </div>
+
+    <script>
+        const output = document.getElementById('terminal-output');
+        const inputContainer = document.getElementById('input-container');
+        const cmdInput = document.getElementById('cmd-input');
+
+        let gameState = 'init';
+        let secretCode = 0;
+        let attempts = 0;
+        let timer;
+        let timeLeft = 0;
+        let expectedReverse = "";
+
+        // التركيز التلقائي على حقل الإدخال
+        document.addEventListener('click', () => cmdInput.focus());
+
+        // تأثير الكتابة الحية
+        async function typeText(text, className = "", speed = 30) {
+            inputContainer.style.display = 'none';
+            const el = document.createElement('div');
+            if (className) el.className = className;
+            output.appendChild(el);
+
+            for (let i = 0; i < text.length; i++) {
+                el.innerHTML += text.charAt(i);
+                output.scrollTop = output.scrollHeight;
+                await new Promise(resolve => setTimeout(resolve, speed));
+            }
+            
+            inputContainer.style.display = 'flex';
+            cmdInput.focus();
+            output.scrollTop = output.scrollHeight;
+        }
+
+        async function printLine(text, className = "") {
+            const el = document.createElement('div');
+            if (className) el.className = className;
+            el.innerHTML = text;
+            output.appendChild(el);
+            output.scrollTop = output.scrollHeight;
+        }
+
+        async function startGame() {
+            await typeText("تهيئة النظام...", "warning", 50);
+            await typeText("========================================");
+            await typeText("   ⚡ SYSTEM OVERRIDE v2.0 - WEB ⚡   ");
+            await typeText("========================================");
+            await typeText("[!] جاري الاتصال بخادم الهدف...", "", 30);
+            await typeText("[!] تم اختراق الطبقة الأولى.", "success");
+            await typeText("[❌] تحذير: جدار حماية نشط! يجب تجاوزه بثلاث مراحل.", "error");
+            
+            startLevel1();
+        }
+
+        async function startLevel1() {
+            gameState = 'level1';
+            attempts = 3;
+            await typeText("\n--- [المستوى 1: الاستطلاع (Port Scanning)] ---", "warning");
+            await typeText("[?] جدار الحماية يغلق كافة المنافذ باستثناء منفذ بروتوكول نقل الملفات الآمن (SSH).");
+            await typeText(`[+] أدخل رقم المنفذ المستهدف (المحاولات المتبقية: ${attempts}):`);
+        }
+
+        async function startLevel2() {
+            gameState = 'level2';
+            secretCode = Math.floor(Math.random() * 50) + 1;
+            attempts = 6;
+            await typeText("\n--- [المستوى 2: فك التشفير (Crypto Crack)] ---", "warning");
+            await typeText("[?] قام النظام بتوليد رمز حماية عشوائي بين 1 و 50.");
+            await typeText(`[+] أدخل تخمينك (المحاولات المتبقية: ${attempts}):`);
+        }
+
+        async function startLevel3() {
+            gameState = 'level3';
+            await typeText("\n--- [المستوى 3: هجوم السرعة (Buffer Overflow)] ---", "warning");
+            await typeText("[!] النظام يتتبع موقعك! يجب إرسال الكود المعكوس خلال 8 ثوانٍ لإيقاف التتبع.");
+            
+            const randomBin = Math.floor(10000 + Math.random() * 90000).toString();
+            expectedReverse = randomBin.split('').reverse().join('');
+            
+            await typeText(`[!] الكود المعترض: ${randomBin}`, "error");
+            await typeText(`[+] أدخل الكود المعكوس فوراً:`);
+            
+            timeLeft = 8;
+            timer = setInterval(() => {
+                timeLeft--;
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    if(gameState === 'level3') gameOver("انتهى الوقت! تم تتبع الـ IP الخاص بك.");
+                }
+            }, 1000);
+        }
+
+        async function gameOver(reason) {
+            gameState = 'end';
+            inputContainer.style.display = 'none';
+            await typeText(`\n[-] ${reason}`, "error");
+            await typeText("[❌] تم حظر الاتصال. انتهت اللعبة.", "error");
+            await typeText("قم بتحديث الصفحة (F5) للمحاولة مجدداً.", "warning");
+        }
+
+        async function winGame() {
+            gameState = 'end';
+            inputContainer.style.display = 'none';
+            await typeText("\n=========================================", "success");
+            await typeText(" 🎉 [ACCESS GRANTED] 🎉", "success");
+            await typeText(" تم تدمير جدار الحماية بنجاح! السيرفر تحت سيطرتك.", "success");
+            await typeText("=========================================", "success");
+        }
+
+        cmdInput.addEventListener('keydown', async (e) => {
+            if (e.key === 'Enter') {
+                const val = cmdInput.value.trim();
+                if (!val) return;
+                
+                printLine(`root@hacker:~$ ${val}`);
+                cmdInput.value = '';
+
+                if (gameState === 'level1') {
+                    if (val === '22') {
+                        await typeText("[✔] تم اختراق المنفذ بنجاح!", "success");
+                        startLevel2();
+                    } else {
+                        attempts--;
+                        if (attempts > 0) {
+                            await typeText(`[-] منفذ خاطئ! المحاولات المتبقية: ${attempts}`, "error");
+                        } else {
+                            gameOver("فشل في اختراق المنفذ. النظام أقفل جميع الثغرات.");
+                        }
+                    }
+                } 
+                else if (gameState === 'level2') {
+                    const guess = parseInt(val);
+                    if (isNaN(guess)) {
+                        await typeText("[-] الرجاء إدخال أرقام فقط.", "error");
+                        return;
+                    }
+
+                    if (guess === secretCode) {
+                        await typeText("[✔] تم فك تشفير المفتاح بنجاح!", "success");
+                        startLevel3();
+                    } else {
+                        attempts--;
+                        if (attempts > 0) {
+                            const hint = guess < secretCode ? "أعلى" : "أقل";
+                            await typeText(`[!] الرمز المطلوب ${hint} من تخمينك. (المحاولات: ${attempts})`, "warning");
+                        } else {
+                            gameOver("تم استنفاد المحاولات. جدار الحماية قام بحظرك.");
+                        }
+                    }
+                }
+                else if (gameState === 'level3') {
+                    clearInterval(timer);
+                    if (val === expectedReverse) {
+                        await typeText(`[✔] تم إيقاف التتبع في الوقت المناسب (${8 - timeLeft} ثوانٍ)!`, "success");
+                        winGame();
+                    } else {
+                        gameOver("الكود المعكوس خاطئ! تم كشف الهجوم.");
+                    }
+                }
+            }
+        });
+
+        // بدء تشغيل اللعبة عند تحميل الصفحة
+        window.onload = startGame;
+    </script>
+</body>
+</html>
